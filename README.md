@@ -65,3 +65,26 @@ or add another interface (e.g. JavaFX) without changing the business logic.
 ## Getting started
 
 Requirements: **JDK 21**
+
+```bash
+git clone https://github.com/anisenkaliza-lgtm/Finance-manager.git
+cd Finance-manager
+
+# run tests
+mvn test
+
+# build and run
+mvn package
+java -jar target/finance-manager-1.0-SNAPSHOT.jar
+```
+
+## Roadmap
+
+- [x] Domain model with validation and unit tests
+- [x] Repository interface and in-memory implementation
+- [x] Service layer: adding transactions, balance calculation
+- [x] Console menu
+- [x] SQLite storage via JDBC
+- [ ] Monthly reports with Stream API
+- [ ] CSV import / export
+- [ ] JavaFX interface with a pie chart of expenses by category
