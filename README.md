@@ -96,4 +96,17 @@ mvn package
 java -jar target/finance-manager-1.0-SNAPSHOT.jar
 
 # or run in the console
-java -jar target/finance-manager-1.0-SNAPS
+java -jar target/finance-manager-1.0-SNAPSHOT.jar --console
+```
+
+## Roadmap
+
+- [x] Domain model with validation and unit tests
+- [x] Repository interface and in-memory implementation
+- [x] Service layer: adding transactions, balance calculation
+- [x] Console menu
+- [x] SQLite storage via JDBC
+- [x] Monthly reports with Stream API
+- [x] CSV import / export
+- [x] JavaFX interface with a pie chart of expenses by category
+- [x] Editing transactions (console and GUI)
