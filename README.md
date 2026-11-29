@@ -1,16 +1,22 @@
 # Finance Manager
 
-A console application for tracking personal income and expenses, written in plain Java.
+A desktop application for tracking personal income and expenses, written in Java.
+It has two interfaces — a JavaFX window and a console menu — built on top of the same business logic.
+
+![Finance Manager screenshot](docs/screenshot.png)
 
 ## Features
 
 - Add income and expense transactions with a category, date and description
 - View all transactions and the current balance
+- Pie chart of expenses by category for any month (JavaFX)
 - Monthly reports: total spending, top categories, comparison with the previous month
 - Persistent storage in a local SQLite database
 - Import and export to CSV (opens in Excel)
 
-## Example
+## Console mode
+
+Run with `--console` to use the app without a window:
 
 ```
 === Finance Manager ===
@@ -38,6 +44,7 @@ Expense added.
 |--------------|-------------------|
 | Language     | Java 21           |
 | Build tool   | Maven             |
+| GUI          | JavaFX 21         |
 | Database     | SQLite (via JDBC) |
 | Testing      | JUnit 5           |
 
@@ -47,13 +54,15 @@ Expense added.
 src/main/java/io/github/lizavetta
 ├── model        # domain classes: Transaction, TransactionType
 ├── repository   # data storage (in-memory and SQLite implementations)
-├── service      # business logic: balance, reports
-└── ui           # console interface
+├── csv          # CSV reading and writing
+├── service      # business logic: balance, reports, import/export
+└── ui           # console menu; ui/fx — JavaFX window
 ```
 
 The user interface depends only on the service layer, and the service depends only on the
 `TransactionRepository` interface. This makes it possible to switch storage (in-memory → SQLite)
-or add another interface (e.g. JavaFX) without changing the business logic.
+or add another interface without changing the business logic — which is exactly how the
+JavaFX window was added next to the console menu.
 
 ## Design decisions
 
@@ -63,12 +72,14 @@ or add another interface (e.g. JavaFX) without changing the business logic.
   an empty category or a missing date, so invalid objects never exist in the system.
 - **Amounts are always positive.** Whether a transaction is income or expense is defined by its
   `TransactionType`, which keeps calculations simple and avoids sign errors.
+- **All-or-nothing CSV import.** The whole file is validated before anything is saved;
+  an error message points to the exact line.
 - **`PreparedStatement` only.** SQL queries are never built by string concatenation,
   which protects against SQL injection.
 
 ## Getting started
 
-Requirements: **JDK 21**
+Requirements: **JDK 21** and **Maven**.
 
 ```bash
 git clone https://github.com/anisenkaliza-lgtm/Finance-manager.git
@@ -77,9 +88,14 @@ cd Finance-manager
 # run tests
 mvn test
 
-# build and run
+# build
 mvn package
+
+# run the JavaFX window
 java -jar target/finance-manager-1.0-SNAPSHOT.jar
+
+# or run in the console
+java -jar target/finance-manager-1.0-SNAPSHOT.jar --console
 ```
 
 ## Roadmap
@@ -91,4 +107,4 @@ java -jar target/finance-manager-1.0-SNAPSHOT.jar
 - [x] SQLite storage via JDBC
 - [x] Monthly reports with Stream API
 - [x] CSV import / export
-- [ ] JavaFX interface with a pie chart of expenses by category
+- [x] JavaFX interface with a pie chart of expenses by category
