@@ -1,4 +1,4 @@
-package io.github.lizavetta.finance.model;
+package io.github.lizavetta.model;
 
 import io.github.lizavetta.model.Transaction;
 import io.github.lizavetta.model.TransactionType;
