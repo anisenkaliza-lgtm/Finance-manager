@@ -1,7 +1,12 @@
 package io.github.lizavetta.service;
 
-import io.github.lizavetta.model.*;
+import io.github.lizavetta.csv.TransactionCsv;
+import io.github.lizavetta.model.Transaction;
+import io.github.lizavetta.model.TransactionType;
 import io.github.lizavetta.repository.TransactionRepository;
+
+import java.io.IOException;
+import java.nio.file.Path;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -14,6 +19,7 @@ import java.util.stream.Collectors;
 
 public class FinanceService {
     private final TransactionRepository repository;
+    private final TransactionCsv csv = new TransactionCsv();
 
     public FinanceService(TransactionRepository repository) {
         this.repository = repository;
@@ -70,6 +76,20 @@ public class FinanceService {
                         LinkedHashMap::new));
 
         return new MonthlyReport(month, income, expenses, byCategory);
+    }
+
+    public int exportToCsv(Path file) throws IOException {
+        List<Transaction> transactions = repository.findAll().stream()
+                .sorted(Comparator.comparing(Transaction::getDate))
+                .toList();
+        csv.write(transactions, file);
+        return transactions.size();
+    }
+
+    public int importFromCsv(Path file) throws IOException {
+        List<Transaction> transactions = csv.read(file);
+        transactions.forEach(repository::save);
+        return transactions.size();
     }
 
     private BigDecimal sum(List<Transaction> transactions, TransactionType type) {

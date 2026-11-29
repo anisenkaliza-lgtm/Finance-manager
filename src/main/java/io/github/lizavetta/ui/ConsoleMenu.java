@@ -4,6 +4,11 @@ import io.github.lizavetta.model.Transaction;
 import io.github.lizavetta.model.TransactionType;
 import io.github.lizavetta.service.FinanceService;
 import io.github.lizavetta.service.MonthlyReport;
+import io.github.lizavetta.csv.CsvFormatException;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import java.math.RoundingMode;
 import java.time.YearMonth;
@@ -34,6 +39,8 @@ public class ConsoleMenu {
                 case "3" -> showAll();
                 case "4" -> deleteTransaction();
                 case "5" -> showMonthlyReport();
+                case "6" -> exportToCsv();
+                case "7" -> importFromCsv();
                 case "0" -> running = false;
                 default -> System.out.println("Unknown option, try again.");
             }
@@ -49,6 +56,8 @@ public class ConsoleMenu {
         System.out.println("3. Show all transactions");
         System.out.println("4. Delete transaction");
         System.out.println("5. Monthly report");
+        System.out.println("6. Export to CSV");
+        System.out.println("7. Import from CSV");
         System.out.println("0. Exit");
         System.out.print("> ");
     }
@@ -133,7 +142,39 @@ public class ConsoleMenu {
                 + " (" + percent.abs() + "%)";
     }
 
+    private void exportToCsv() {
+        Path file = readPath("File to export to (Enter for transactions.csv): ");
+        try {
+            int count = service.exportToCsv(file);
+            System.out.println("Exported " + count + " transactions to " + file.toAbsolutePath());
+        } catch (IOException e) {
+            System.out.println("Could not write file: " + e.getMessage());
+        }
+    }
+
+    private void importFromCsv() {
+        Path file = readPath("File to import from (Enter for transactions.csv): ");
+        if (!Files.exists(file)) {
+            System.out.println("File not found: " + file.toAbsolutePath());
+            return;
+        }
+        try {
+            int count = service.importFromCsv(file);
+            System.out.println("Imported " + count + " transactions.");
+        } catch (CsvFormatException e) {
+            System.out.println("Import cancelled, nothing was saved. " + e.getMessage());
+        } catch (IOException e) {
+            System.out.println("Could not read file: " + e.getMessage());
+        }
+    }
+
     // ---------- helpers for safe input ----------
+
+    private Path readPath(String prompt) {
+        System.out.print(prompt);
+        String input = scanner.nextLine().trim();
+        return Path.of(input.isEmpty() ? "transactions.csv" : input);
+    }
 
     private BigDecimal readAmount() {
         while (true) {

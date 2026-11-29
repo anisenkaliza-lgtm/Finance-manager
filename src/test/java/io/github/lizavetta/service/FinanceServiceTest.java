@@ -10,6 +10,11 @@ import java.util.List;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
+import io.github.lizavetta.csv.CsvFormatException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class FinanceServiceTest {
@@ -74,5 +79,18 @@ public class FinanceServiceTest {
 
         assertEquals(0, report.expenses().compareTo(BigDecimal.ZERO));
         assertTrue(report.expensesByCategory().isEmpty());
+    }
+
+    @Test
+    void importSavesNothingIfAnyLineIsInvalid(@TempDir Path tempDir) throws Exception {
+        Path file = tempDir.resolve("bad.csv");
+        Files.writeString(file, """
+            date,type,category,amount,description
+            2026-11-01,EXPENSE,Food,10,ok
+            2026-11-02,EXPENSE,Food,-5,negative amount
+            """);
+
+        assertThrows(CsvFormatException.class, () -> service.importFromCsv(file));
+        assertTrue(service.getAllTransactions().isEmpty());
     }
 }

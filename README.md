@@ -14,19 +14,22 @@ A console application for tracking personal income and expenses, written in plai
 
 ```
 === Finance Manager ===
-Balance: 1250.00
 
+Balance: 1000
 1. Add expense
 2. Add income
 3. Show all transactions
-4. Monthly report
+4. Delete transaction
 5. Monthly report
+6. Export to CSV
+7. Import from CSV
 0. Exit
 > 1
-Amount: 12.50
+Amount: 12,50
 Category: Food
-Description: Lunch
-✔ Expense added
+Description (optional): Lunch
+Date (YYYY-MM-DD, Enter for today):
+Expense added.
 ```
 
 ## Tech stack
@@ -87,5 +90,5 @@ java -jar target/finance-manager-1.0-SNAPSHOT.jar
 - [x] Console menu
 - [x] SQLite storage via JDBC
 - [x] Monthly reports with Stream API
-- [ ] CSV import / export
+- [x] CSV import / export
 - [ ] JavaFX interface with a pie chart of expenses by category
