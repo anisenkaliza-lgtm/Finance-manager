@@ -1,8 +1,5 @@
 package io.github.lizavetta.model;
 
-import io.github.lizavetta.model.Transaction;
-import io.github.lizavetta.model.TransactionType;
-
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;

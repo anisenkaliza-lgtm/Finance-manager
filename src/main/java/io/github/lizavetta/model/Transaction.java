@@ -15,13 +15,13 @@ public class Transaction {
     public Transaction(BigDecimal amount, LocalDate date, String category,
                        TransactionType type, String description) {
         if (amount == null || amount.signum() <= 0) {
-            throw new IllegalArgumentException("Sum should be greater than null");
+            throw new IllegalArgumentException("Amount must be positive");
         }
         if (category == null || category.isBlank()) {
-            throw new IllegalArgumentException("Categories shouldn't be null");
+            throw new IllegalArgumentException("Category must not be blank");
         }
         this.amount = amount;
-        this.date = Objects.requireNonNull(date, "Data is required");
+        this.date = Objects.requireNonNull(date, "Date is required");
         this.category = category.trim();
         this.type = Objects.requireNonNull(type, "Type is required");
         this.description = description == null ? "" : description;
