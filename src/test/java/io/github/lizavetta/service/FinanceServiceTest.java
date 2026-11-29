@@ -1,5 +1,7 @@
 package io.github.lizavetta.service;
 
+import io.github.lizavetta.model.Transaction;
+import io.github.lizavetta.model.TransactionType;
 import io.github.lizavetta.repository.InMemoryTransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -92,5 +94,29 @@ public class FinanceServiceTest {
 
         assertThrows(CsvFormatException.class, () -> service.importFromCsv(file));
         assertTrue(service.getAllTransactions().isEmpty());
+    }
+
+    @Test
+    void updateChangesFieldsAndKeepsId() {
+        Transaction t = service.addExpense(new BigDecimal("10"), "Food", "Lunch",
+                LocalDate.of(2026, 11, 1));
+
+        service.updateTransaction(t.getId(), TransactionType.INCOME, new BigDecimal("25"),
+                "Salary", "Bonus", LocalDate.of(2026, 11, 5));
+
+        Transaction updated = service.findTransaction(t.getId()).orElseThrow();
+        assertEquals(TransactionType.INCOME, updated.getType());
+        assertEquals(0, updated.getAmount().compareTo(new BigDecimal("25")));
+        assertEquals("Salary", updated.getCategory());
+        assertEquals("Bonus", updated.getDescription());
+        assertEquals(LocalDate.of(2026, 11, 5), updated.getDate());
+        assertEquals(1, service.getAllTransactions().size());
+    }
+
+    @Test
+    void updateOfUnknownTransactionThrows() {
+        assertThrows(IllegalArgumentException.class, () ->
+                service.updateTransaction(999, TransactionType.EXPENSE, BigDecimal.ONE,
+                        "Food", "", LocalDate.now()));
     }
 }

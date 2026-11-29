@@ -67,4 +67,20 @@ public class JdbcTransactionRepositoryTest {
         assertTrue(repository.findById(saved.getId()).isEmpty());
         assertFalse(repository.deleteById(saved.getId()));
     }
+
+    @Test
+    void saveWithExistingIdUpdatesRow() {
+        Transaction saved = repository.save(sample("10"));
+
+        Transaction changed = new Transaction(new BigDecimal("25"), LocalDate.of(2026, 12, 1),
+                "Rent", TransactionType.EXPENSE, "Updated");
+        changed.setId(saved.getId());
+        repository.save(changed);
+
+        Transaction loaded = repository.findById(saved.getId()).orElseThrow();
+        assertEquals(new BigDecimal("25"), loaded.getAmount());
+        assertEquals("Rent", loaded.getCategory());
+        assertEquals("Updated", loaded.getDescription());
+        assertEquals(1, repository.findAll().size());
+    }
 }

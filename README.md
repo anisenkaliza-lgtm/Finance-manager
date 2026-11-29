@@ -7,7 +7,7 @@ It has two interfaces — a JavaFX window and a console menu — built on top of
 
 ## Features
 
-- Add income and expense transactions with a category, date and description
+- Add, edit and delete income and expense transactions with a category, date and description
 - View all transactions and the current balance
 - Pie chart of expenses by category for any month (JavaFX)
 - Monthly reports: total spending, top categories, comparison with the previous month
@@ -29,6 +29,7 @@ Balance: 1000
 5. Monthly report
 6. Export to CSV
 7. Import from CSV
+8. Edit transaction
 0. Exit
 > 1
 Amount: 12,50
@@ -95,16 +96,4 @@ mvn package
 java -jar target/finance-manager-1.0-SNAPSHOT.jar
 
 # or run in the console
-java -jar target/finance-manager-1.0-SNAPSHOT.jar --console
-```
-
-## Roadmap
-
-- [x] Domain model with validation and unit tests
-- [x] Repository interface and in-memory implementation
-- [x] Service layer: adding transactions, balance calculation
-- [x] Console menu
-- [x] SQLite storage via JDBC
-- [x] Monthly reports with Stream API
-- [x] CSV import / export
-- [x] JavaFX interface with a pie chart of expenses by category
+java -jar target/finance-manager-1.0-SNAPS

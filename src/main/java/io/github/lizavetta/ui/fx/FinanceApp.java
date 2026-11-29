@@ -42,6 +42,11 @@ public class FinanceApp extends Application {
     private final TextField categoryField = new TextField();
     private final TextField descriptionField = new TextField();
     private final DatePicker datePicker = new DatePicker(LocalDate.now());
+    private final Button saveButton = new Button("Add");
+    private final Button cancelEditButton = new Button("Cancel");
+
+    /** Id of the transaction being edited, or null when the form adds a new one. */
+    private Long editingId = null;
 
     private final PieChart chart = new PieChart();
     private final Label monthLabel = new Label();
@@ -99,6 +104,15 @@ public class FinanceApp extends Application {
         table.getColumns().addAll(List.of(idCol, dateCol, typeCol, categoryCol, amountCol, descriptionCol));
         table.setPlaceholder(new Label("No transactions yet"));
         table.setRowFactory(tv -> new TableRow<>() {
+            {
+                // double click on a row opens it for editing
+                setOnMouseClicked(e -> {
+                    if (e.getClickCount() == 2 && !isEmpty()) {
+                        startEditing(getItem());
+                    }
+                });
+            }
+
             @Override
             protected void updateItem(Transaction t, boolean empty) {
                 super.updateItem(t, empty);
@@ -112,10 +126,19 @@ public class FinanceApp extends Application {
             }
         });
 
+        Button editButton = new Button("Edit selected");
+        editButton.setOnAction(e -> {
+            Transaction selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null) {
+                showError("Select a transaction first.");
+            } else {
+                startEditing(selected);
+            }
+        });
         Button deleteButton = new Button("Delete selected");
         deleteButton.setOnAction(e -> deleteSelected());
 
-        VBox box = new VBox(8, table, deleteButton);
+        VBox box = new VBox(8, table, new HBox(8, editButton, deleteButton));
         VBox.setVgrow(table, Priority.ALWAYS);
         return box;
     }
@@ -156,12 +179,14 @@ public class FinanceApp extends Application {
         categoryField.setPromptText("Category");
         descriptionField.setPromptText("Description (optional)");
 
-        Button addButton = new Button("Add");
-        addButton.setDefaultButton(true);   // Enter key presses it
-        addButton.setOnAction(e -> addTransaction());
+        saveButton.setDefaultButton(true);   // Enter key presses it
+        saveButton.setOnAction(e -> saveForm());
+        cancelEditButton.setOnAction(e -> finishEditing());
+        cancelEditButton.setVisible(false);
+        cancelEditButton.managedProperty().bind(cancelEditButton.visibleProperty());
 
         HBox fields = new HBox(8, typeBox, amountField, categoryField,
-                descriptionField, datePicker, addButton);
+                descriptionField, datePicker, saveButton, cancelEditButton);
         fields.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(descriptionField, Priority.ALWAYS);
 
@@ -172,23 +197,30 @@ public class FinanceApp extends Application {
 
     // ---------- actions ----------
 
-    private void addTransaction() {
+    /** Adds a new transaction, or saves changes if we are in editing mode. */
+    private void saveForm() {
         try {
             BigDecimal amount = new BigDecimal(amountField.getText().trim().replace(',', '.'));
             LocalDate date = datePicker.getValue();
+            TransactionType type = typeBox.getValue();
             String category = categoryField.getText();
             String description = descriptionField.getText();
 
-            if (typeBox.getValue() == TransactionType.INCOME) {
-                service.addIncome(amount, category, description, date);
+            if (editingId != null) {
+                service.updateTransaction(editingId, type, amount, category, description, date);
+                showInfo("Transaction #" + editingId + " updated.");
+                finishEditing();
             } else {
-                service.addExpense(amount, category, description, date);
+                if (type == TransactionType.INCOME) {
+                    service.addIncome(amount, category, description, date);
+                } else {
+                    service.addExpense(amount, category, description, date);
+                }
+                amountField.clear();
+                descriptionField.clear();
+                amountField.requestFocus();
+                showInfo("Transaction added.");
             }
-
-            amountField.clear();
-            descriptionField.clear();
-            amountField.requestFocus();
-            showInfo("Transaction added.");
             selectedMonth = YearMonth.from(date);
             refresh();
         } catch (NumberFormatException e) {
@@ -198,11 +230,38 @@ public class FinanceApp extends Application {
         }
     }
 
+    private void startEditing(Transaction t) {
+        editingId = t.getId();
+        typeBox.setValue(t.getType());
+        amountField.setText(t.getAmount().toPlainString());
+        categoryField.setText(t.getCategory());
+        descriptionField.setText(t.getDescription());
+        datePicker.setValue(t.getDate());
+
+        saveButton.setText("Save");
+        cancelEditButton.setVisible(true);
+        showInfo("Editing transaction #" + editingId + ". Change the fields and press Save.");
+        amountField.requestFocus();
+    }
+
+    private void finishEditing() {
+        editingId = null;
+        amountField.clear();
+        categoryField.clear();
+        descriptionField.clear();
+        datePicker.setValue(LocalDate.now());
+        saveButton.setText("Add");
+        cancelEditButton.setVisible(false);
+    }
+
     private void deleteSelected() {
         Transaction selected = table.getSelectionModel().getSelectedItem();
         if (selected == null) {
             showError("Select a transaction first.");
             return;
+        }
+        if (selected.getId().equals(editingId)) {
+            finishEditing();   // the transaction being edited no longer exists
         }
         service.deleteTransaction(selected.getId());
         showInfo("Transaction #" + selected.getId() + " deleted.");

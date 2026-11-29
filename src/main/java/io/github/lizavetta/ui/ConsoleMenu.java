@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
 
 public class ConsoleMenu {
@@ -41,6 +42,7 @@ public class ConsoleMenu {
                 case "5" -> showMonthlyReport();
                 case "6" -> exportToCsv();
                 case "7" -> importFromCsv();
+                case "8" -> editTransaction();
                 case "0" -> running = false;
                 default -> System.out.println("Unknown option, try again.");
             }
@@ -58,6 +60,7 @@ public class ConsoleMenu {
         System.out.println("5. Monthly report");
         System.out.println("6. Export to CSV");
         System.out.println("7. Import from CSV");
+        System.out.println("8. Edit transaction");
         System.out.println("0. Exit");
         System.out.print("> ");
     }
@@ -168,6 +171,39 @@ public class ConsoleMenu {
         }
     }
 
+    private void editTransaction() {
+        System.out.print("Transaction id: ");
+        long id;
+        try {
+            id = Long.parseLong(scanner.nextLine().trim());
+        } catch (NumberFormatException e) {
+            System.out.println("Id must be a number.");
+            return;
+        }
+
+        Optional<Transaction> found = service.findTransaction(id);
+        if (found.isEmpty()) {
+            System.out.println("Transaction #" + id + " not found.");
+            return;
+        }
+        Transaction old = found.get();
+        System.out.println("Editing: " + old);
+        System.out.println("Press Enter to keep the current value.");
+
+        TransactionType type = readTypeOrKeep(old.getType());
+        BigDecimal amount = readAmountOrKeep(old.getAmount());
+        String category = readTextOrKeep("Category", old.getCategory());
+        String description = readTextOrKeep("Description", old.getDescription());
+        LocalDate date = readDateOrKeep(old.getDate());
+
+        try {
+            service.updateTransaction(id, type, amount, category, description, date);
+            System.out.println("Transaction updated.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
     // ---------- helpers for safe input ----------
 
     private Path readPath(String prompt) {
@@ -229,6 +265,63 @@ public class ConsoleMenu {
                 return YearMonth.parse(input);
             } catch (DateTimeParseException e) {
                 System.out.println("Wrong month format, example: 2026-11");
+            }
+        }
+    }
+
+    // ---------- helpers for editing: Enter keeps the old value ----------
+
+    private TransactionType readTypeOrKeep(TransactionType current) {
+        while (true) {
+            System.out.print("Type (INCOME/EXPENSE) [" + current + "]: ");
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) {
+                return current;
+            }
+            try {
+                return TransactionType.valueOf(input.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                System.out.println("Type must be INCOME or EXPENSE.");
+            }
+        }
+    }
+
+    private BigDecimal readAmountOrKeep(BigDecimal current) {
+        while (true) {
+            System.out.print("Amount [" + current + "]: ");
+            String input = scanner.nextLine().trim().replace(',', '.');
+            if (input.isEmpty()) {
+                return current;
+            }
+            try {
+                BigDecimal amount = new BigDecimal(input);
+                if (amount.signum() > 0) {
+                    return amount;
+                }
+                System.out.println("Amount must be positive.");
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a number, e.g. 12.50");
+            }
+        }
+    }
+
+    private String readTextOrKeep(String name, String current) {
+        System.out.print(name + " [" + current + "]: ");
+        String input = scanner.nextLine().trim();
+        return input.isEmpty() ? current : input;
+    }
+
+    private LocalDate readDateOrKeep(LocalDate current) {
+        while (true) {
+            System.out.print("Date (YYYY-MM-DD) [" + current + "]: ");
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) {
+                return current;
+            }
+            try {
+                return LocalDate.parse(input);
+            } catch (DateTimeParseException e) {
+                System.out.println("Wrong date format, example: 2026-11-29");
             }
         }
     }

@@ -43,9 +43,10 @@ public class JdbcTransactionRepository implements TransactionRepository {
 
     @Override
     public Transaction save(Transaction transaction) {
-        if (transaction.getId() != null) {
-            throw new UnsupportedOperationException("Updating transactions is not supported yet");
-        }
+        return transaction.getId() == null ? insert(transaction) : update(transaction);
+    }
+
+    private Transaction insert(Transaction transaction) {
         String sql = "INSERT INTO transactions (amount, date, category, type, description) "
                 + "VALUES (?, ?, ?, ?, ?)";
         try (Connection connection = connect();
@@ -66,6 +67,24 @@ public class JdbcTransactionRepository implements TransactionRepository {
             return transaction;
         } catch (SQLException e) {
             throw new DataAccessException("Failed to save transaction", e);
+        }
+    }
+
+    private Transaction update(Transaction transaction) {
+        String sql = "UPDATE transactions SET amount = ?, date = ?, category = ?, type = ?, "
+                + "description = ? WHERE id = ?";
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, transaction.getAmount().toPlainString());
+            statement.setString(2, transaction.getDate().toString());
+            statement.setString(3, transaction.getCategory());
+            statement.setString(4, transaction.getType().name());
+            statement.setString(5, transaction.getDescription());
+            statement.setLong(6, transaction.getId());
+            statement.executeUpdate();
+            return transaction;
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to update transaction #" + transaction.getId(), e);
         }
     }
 

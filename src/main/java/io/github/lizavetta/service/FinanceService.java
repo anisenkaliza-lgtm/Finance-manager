@@ -15,6 +15,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class FinanceService {
@@ -50,6 +51,21 @@ public class FinanceService {
 
     public boolean deleteTransaction(long id) {
         return repository.deleteById(id);
+    }
+
+    public Optional<Transaction> findTransaction(long id) {
+        return repository.findById(id);
+    }
+
+    /** Replaces all fields of an existing transaction. The id stays the same. */
+    public Transaction updateTransaction(long id, TransactionType type, BigDecimal amount,
+                                         String category, String description, LocalDate date) {
+        if (repository.findById(id).isEmpty()) {
+            throw new IllegalArgumentException("Transaction #" + id + " not found");
+        }
+        Transaction updated = new Transaction(amount, date, category, type, description);
+        updated.setId(id);
+        return repository.save(updated);
     }
 
     public MonthlyReport getMonthlyReport(YearMonth month) {
