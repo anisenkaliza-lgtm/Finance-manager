@@ -20,6 +20,7 @@ Balance: 1250.00
 2. Add income
 3. Show all transactions
 4. Monthly report
+5. Monthly report
 0. Exit
 > 1
 Amount: 12.50
@@ -85,6 +86,6 @@ java -jar target/finance-manager-1.0-SNAPSHOT.jar
 - [x] Service layer: adding transactions, balance calculation
 - [x] Console menu
 - [x] SQLite storage via JDBC
-- [ ] Monthly reports with Stream API
+- [x] Monthly reports with Stream API
 - [ ] CSV import / export
 - [ ] JavaFX interface with a pie chart of expenses by category

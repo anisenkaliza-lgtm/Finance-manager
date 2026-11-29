@@ -4,6 +4,9 @@ import io.github.lizavetta.repository.InMemoryTransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.YearMonth;
+import java.util.List;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -37,5 +40,39 @@ public class FinanceServiceTest {
         service.addExpense(BigDecimal.ONE, "Food", "new", LocalDate.of(2026, 6, 1));
 
         assertEquals("new", service.getAllTransactions().get(0).getDescription());
+    }
+
+    @Test
+    void monthlyReportIncludesOnlyThatMonth() {
+        service.addIncome(new BigDecimal("1000"), "Salary", "", LocalDate.of(2026, 11, 5));
+        service.addExpense(new BigDecimal("50"), "Food", "", LocalDate.of(2026, 11, 10));
+        service.addExpense(new BigDecimal("100"), "Food", "", LocalDate.of(2026, 10, 3));
+
+        MonthlyReport report = service.getMonthlyReport(YearMonth.of(2026, 11));
+
+        assertEquals(0, report.income().compareTo(new BigDecimal("1000")));
+        assertEquals(0, report.expenses().compareTo(new BigDecimal("50")));
+        assertEquals(0, report.balance().compareTo(new BigDecimal("950")));
+    }
+
+    @Test
+    void categoriesAreSortedByAmountDescending() {
+        LocalDate date = LocalDate.of(2026, 11, 1);
+        service.addExpense(new BigDecimal("30"), "Food", "", date);
+        service.addExpense(new BigDecimal("120"), "Rent", "", date);
+        service.addExpense(new BigDecimal("50"), "Food", "", date);
+
+        MonthlyReport report = service.getMonthlyReport(YearMonth.of(2026, 11));
+
+        assertEquals(List.of("Rent", "Food"), List.copyOf(report.expensesByCategory().keySet()));
+        assertEquals(0, report.expensesByCategory().get("Food").compareTo(new BigDecimal("80")));
+    }
+
+    @Test
+    void emptyMonthHasZeroTotals() {
+        MonthlyReport report = service.getMonthlyReport(YearMonth.of(2026, 1));
+
+        assertEquals(0, report.expenses().compareTo(BigDecimal.ZERO));
+        assertTrue(report.expensesByCategory().isEmpty());
     }
 }

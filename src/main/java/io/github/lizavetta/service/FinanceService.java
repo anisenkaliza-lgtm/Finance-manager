@@ -5,8 +5,12 @@ import io.github.lizavetta.repository.TransactionRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class FinanceService {
     private final TransactionRepository repository;
@@ -34,17 +38,42 @@ public class FinanceService {
     }
 
     public BigDecimal getBalance() {
-        BigDecimal income = sumByType(TransactionType.INCOME);
-        BigDecimal expenses = sumByType(TransactionType.EXPENSE);
-        return income.subtract(expenses);
+        List<Transaction> all = repository.findAll();
+        return sum(all, TransactionType.INCOME).subtract(sum(all, TransactionType.EXPENSE));
     }
 
     public boolean deleteTransaction(long id) {
         return repository.deleteById(id);
     }
 
-    private BigDecimal sumByType(TransactionType type) {
-        return repository.findAll().stream()
+    public MonthlyReport getMonthlyReport(YearMonth month) {
+        // 1. Оставляем только операции нужного месяца
+        List<Transaction> monthTransactions = repository.findAll().stream()
+                .filter(t -> YearMonth.from(t.getDate()).equals(month))
+                .toList();
+
+        BigDecimal income = sum(monthTransactions, TransactionType.INCOME);
+        BigDecimal expenses = sum(monthTransactions, TransactionType.EXPENSE);
+
+        // 2. Группируем расходы по категориям и сортируем по убыванию суммы
+        Map<String, BigDecimal> byCategory = monthTransactions.stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE)
+                .collect(Collectors.groupingBy(
+                        Transaction::getCategory,
+                        Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)))
+                .entrySet().stream()
+                .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        Map.Entry::getValue,
+                        (a, b) -> a,
+                        LinkedHashMap::new));
+
+        return new MonthlyReport(month, income, expenses, byCategory);
+    }
+
+    private BigDecimal sum(List<Transaction> transactions, TransactionType type) {
+        return transactions.stream()
                 .filter(t -> t.getType() == type)
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
